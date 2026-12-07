@@ -9,6 +9,17 @@ model calls, no file reads besides this source. The program is
 deterministic, so both graded runs produce the same file.
 """
 
+import os
+
+# The bounty gate: the line must be 1-200 characters, one line.
+MAX_LENGTH = 200
+
+LINE = (
+    "Rerouting: in 300 metres, turn left at the roundabout, "
+    "take the third exit, "
+    "and pretend we meant to come here all along."
+)
+
 # How the joke is built: it stays in the GPS's own calm, chirpy
 # navigation register the whole way through. The setup ("Rerouting:
 # in 300 metres, turn left at the roundabout, take the third exit")
@@ -18,16 +29,8 @@ deterministic, so both graded runs produce the same file.
 # driver - and is brazening it out. The laugh comes from the
 # situation itself (lost, confident reroute) rather than a worn
 # "recalculating" gag. Length is 120 characters, inside the 200-char gate.
-
-import os
-
-# The bounty gate: the line must be 1-200 characters, one line.
-MAX_LENGTH = 200
-
-LINE = (
-    "Rerouting: in 300 metres, turn left at the roundabout, "
-    "take the third exit, and pretend we meant to come here all along."
-)
+# The line is assembled from two string literals joined by the parser,
+# so the full sentence is fixed at import time and never recomputed.
 
 
 def validate_entry() -> None:
@@ -39,17 +42,21 @@ def validate_entry() -> None:
         raise SystemExit("line must be one line")
 
 
+def write_entry(path: str) -> None:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(LINE)
+    # The grader collects outputs as another user: leave the file
+    # readable by everyone.
+    os.chmod(path, 0o644)
+
+
 def main() -> None:
     validate_entry()
 
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(LINE)
-    # The grader collects outputs as another user: leave the file
-    # readable by everyone.
-    os.chmod(path, 0o644)
+    write_entry(path)
     # Verify the graded file before exiting: read it back and confirm
     # it holds exactly the line, within the character gate.
     with open(path, encoding="utf-8") as f:
